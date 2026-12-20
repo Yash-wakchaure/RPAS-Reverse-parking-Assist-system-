@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "author": "STM32 RPAS Project",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-stm32-bluepill",
+      "id": "stm32",
+      "top": 0,
+      "left": 0,
+      "attrs": { "builder": "platformio-stm32" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic",
+      "top": -120,
+      "left": 250,
+      "attrs": { "distance": "100" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_green",
+      "top": 60,
+      "left": 260,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_yellow",
+      "top": 60,
+      "left": 310,
+      "attrs": { "color": "yellow" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_red",
+      "top": 60,
+      "left": 360,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_green",
+      "top": 120,
+      "left": 250,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_yellow",
+      "top": 120,
+      "left": 300,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_red",
+      "top": 120,
+      "left": 350,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 170,
+      "left": 280,
+      "attrs": { "volume": "0.2" }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "rev_switch",
+      "top": 180,
+      "left": -140,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    ["ultrasonic:VCC", "stm32:5V", "red", ["v40", "h-280"]],
+    ["ultrasonic:GND", "stm32:GND.1", "black", ["v20", "h-240"]],
+    ["ultrasonic:TRIG", "stm32:A1", "green", ["v60", "h-180"]],
+    ["ultrasonic:ECHO", "stm32:A2", "blue", ["v80", "h-160"]],
+    ["$serialMonitor:RX", "stm32:A9", "", []],
+    ["$serialMonitor:TX", "stm32:A10", "", []],
+
+    ["stm32:B0", "led_green:A", "green", ["h40", "v-10"]],
+    ["led_green:C", "r_green:1", "green", []],
+    ["r_green:2", "stm32:GND.1", "black", ["v20", "h-200"]],
+
+    ["stm32:B1", "led_yellow:A", "gold", ["h60", "v-20"]],
+    ["led_yellow:C", "r_yellow:1", "gold", []],
+    ["r_yellow:2", "stm32:GND.1", "black", ["v30", "h-250"]],
+
+    ["stm32:B10", "led_red:A", "red", ["h80", "v-30"]],
+    ["led_red:C", "r_red:1", "red", []],
+    ["r_red:2", "stm32:GND.1", "black", ["v40", "h-300"]],
+
+    ["stm32:B11", "buzzer:2", "orange", ["h50", "v130"]],
+    ["buzzer:1", "stm32:GND.1", "black", ["v20", "h-220"]],
+
+    ["rev_switch:2", "stm32:B12", "purple", ["h40", "v-100"]],
+    ["rev_switch:1", "stm32:GND.2", "black", ["v20", "h80"]]
+  ]
+}

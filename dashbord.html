@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32 RPAS Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .header h1 { margin: 0; font-size: 1.25rem; }
+    .header small { color: var(--muted); }
+
+    .btn {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .btn.secondary { background: #334155; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .gears {
+      display: flex;
+      gap: 8px;
+    }
+
+    .gear-btn {
+      flex: 1;
+      padding: 12px 0;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .gear-btn.active {
+      border-color: var(--blue);
+      background: rgba(59, 130, 246, 0.2);
+      color: #fff;
+    }
+
+    .gear-btn.active.rev {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.22);
+    }
+
+    .dist-value {
+      font-size: 2.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .status-text {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .leds {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .led-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .led {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #334155;
+      transition: 0.15s;
+    }
+
+    .led.green.on { background: var(--green); box-shadow: 0 0 14px var(--green); }
+    .led.yellow.on { background: var(--yellow); box-shadow: 0 0 14px var(--yellow); }
+    .led.red.on { background: var(--red); box-shadow: 0 0 14px var(--red); }
+
+    .buzzer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .buzzer-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .beep-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #334155;
+      transition: 0.08s;
+    }
+
+    .beep-dot.beeping {
+      background: #f97316;
+      box-shadow: 0 0 16px #f97316;
+      transform: scale(1.25);
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 16px;
+      background: #0b1220;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.15s, background 0.15s;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <h1>STM32 Reverse Parking Assistant</h1>
+        <small id="connStatus">Demo Mode (Local Slider)</small>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn secondary" id="audioBtn">Enable Sound</button>
+        <button class="btn" id="connectBtn">Connect Wokwi</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <div class="label">Gear Selector</div>
+        <div class="gears">
+          <button class="gear-btn active" data-gear="P">P</button>
+          <button class="gear-btn" data-gear="R">R</button>
+          <button class="gear-btn" data-gear="N">N</button>
+          <button class="gear-btn" data-gear="D">D</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="label">Obstacle Distance</div>
+        <div class="dist-value"><span id="distNum">--</span> <span style="font-size:1.1rem;color:var(--muted)">cm</span></div>
+        <div class="status-text" id="statusText" style="color:var(--muted)">STANDBY</div>
+      </div>
+    </div>
+
+    <div class="bar-bg">
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+
+    <div class="buzzer-bar">
+      <div class="buzzer-indicator">
+        <div class="beep-dot" id="beepDot"></div>
+        <span id="buzzerText">Buzzer: OFF</span>
+      </div>
+      <div class="leds">
+        <div class="led-wrap"><div class="led green" id="ledG"></div>SAFE</div>
+        <div class="led-wrap"><div class="led yellow" id="ledY"></div>WARN</div>
+        <div class="led-wrap"><div class="led red" id="ledR"></div>STOP</div>
+      </div>
+    </div>
+
+    <div class="box slider-row">
+      <span>Test Distance:</span>
+      <input type="range" id="simSlider" min="5" max="250" value="120" />
+      <span id="simVal">120 cm</span>
+    </div>
+  </div>
+
+  <script>
+    let currentGear = "P";
+    let distanceCm = 120;
+    let audioCtx = null;
+    let soundEnabled = false;
+    let serialConnected = false;
+    let writer = null;
+    let ws = null;
+    let beepTimer = null;
+    let lastZone = "";
+
+    const distNum = document.getElementById("distNum");
+    const statusText = document.getElementById("statusText");
+    const barFill = document.getElementById("barFill");
+    const beepDot = document.getElementById("beepDot");
+    const buzzerText = document.getElementById("buzzerText");
+    const ledG = document.getElementById("ledG");
+    const ledY = document.getElementById("ledY");
+    const ledR = document.getElementById("ledR");
+    const simSlider = document.getElementById("simSlider");
+    const simVal = document.getElementById("simVal");
+    const audioBtn = document.getElementById("audioBtn");
+    const connectBtn = document.getElementById("connectBtn");
+    const connStatus = document.getElementById("connStatus");
+
+    /* Web Audio API short beep */
+    function playBeep(freq = 1800, durationMs = 90) {
+      beepDot.classList.add("beeping");
+      setTimeout(() => beepDot.classList.remove("beeping"), durationMs);
+
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      setTimeout(() => osc.stop(), durationMs);
+    }
+
+    /* Update buzzer interval based on distance */
+    function updateBuzzerLoop(intervalMs, continuous = false) {
+      if (beepTimer) {
+        clearInterval(beepTimer);
+        beepTimer = null;
+      }
+
+      if (intervalMs === 0) {
+        beepDot.classList.remove("beeping");
+        buzzerText.textContent = "Buzzer: OFF";
+        return;
+      }
+
+      if (continuous) {
+        buzzerText.textContent = "Buzzer: CONTINUOUS";
+        beepTimer = setInterval(() => playBeep(2400, 140), 150);
+        return;
+      }
+
+      buzzerText.textContent = `Buzzer: ${intervalMs} ms interval`;
+      playBeep(1800, 80);
+      beepTimer = setInterval(() => playBeep(1800, 80), intervalMs);
+    }
+
+    function renderUI(gear, dist) {
+      document.querySelectorAll(".gear-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gear === gear);
+        b.classList.toggle("rev", b.dataset.gear === "R" && gear === "R");
+      });
+
+      ledG.classList.remove("on");
+      ledY.classList.remove("on");
+      ledR.classList.remove("on");
+
+      if (gear !== "R") {
+        distNum.textContent = "--";
+        statusText.textContent = `STANDBY (GEAR ${gear})`;
+        statusText.style.color = "#94a3b8";
+        barFill.style.width = "0%";
+        if (lastZone !== "STANDBY") {
+          lastZone = "STANDBY";
+          updateBuzzerLoop(0);
+        }
+        return;
+      }
+
+      distNum.textContent = dist;
+      const pct = Math.max(0, Math.min(100, (dist / 250) * 100));
+      barFill.style.width = `${pct}%`;
+
+      if (dist === 0 || dist > 150) {
+        statusText.textContent = "SAFE";
+        statusText.style.color = "var(--green)";
+        barFill.style.background = "var(--green)";
+        ledG.classList.add("on");
+        if (lastZone !== "SAFE") { lastZone = "SAFE"; updateBuzzerLoop(0); }
+      } else if (dist > 80) {
+        statusText.textContent = "CAUTION";
+        statusText.style.color = "var(--yellow)";
+        barFill.style.background = "var(--yellow)";
+        ledY.classList.add("on");
+        if (lastZone !== "CAUTION") { lastZone = "CAUTION"; updateBuzzerLoop(600); }
+      } else if (dist > 30) {
+        statusText.textContent = "WARNING";
+        statusText.style.color = "#f97316";
+        barFill.style.background = "#f97316";
+        ledY.classList.add("on");
+        if (lastZone !== "WARNING") { lastZone = "WARNING"; updateBuzzerLoop(250); }
+      } else {
+        statusText.textContent = "DANGER - STOP";
+        statusText.style.color = "var(--red)";
+        barFill.style.background = "var(--red)";
+        ledR.classList.add("on");
+        if (lastZone !== "DANGER") { lastZone = "DANGER"; updateBuzzerLoop(1, true); }
+      }
+    }
+
+    /* Enable Web Audio (browsers require a click gesture) */
+    audioBtn.addEventListener("click", () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      soundEnabled = !soundEnabled;
+      audioBtn.textContent = soundEnabled ? "Sound: ON" : "Enable Sound";
+      audioBtn.classList.toggle("secondary", !soundEnabled);
+    });
+
+    /* Gear buttons */
+    document.querySelectorAll(".gear-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        currentGear = btn.dataset.gear;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(currentGear);
+        } else if (writer) {
+          await writer.write(new TextEncoder().encode(currentGear));
+        }
+        renderUI(currentGear, distanceCm);
+      });
+    });
+
+    /* Local test slider */
+    simSlider.addEventListener("input", (e) => {
+      distanceCm = Number(e.target.value);
+      simVal.textContent = `${distanceCm} cm`;
+      if (!serialConnected) renderUI(currentGear, distanceCm);
+    });
+
+    /* Connect to Wokwi via Python WebSocket bridge */
+    connectBtn.addEventListener("click", () => {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      ws = new WebSocket("ws://localhost:8765");
+
+      ws.onopen = () => {
+        serialConnected = true;
+        connStatus.textContent = "Connected to Wokwi (via bridge.py)";
+        connectBtn.disabled = true;
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data.trim());
+          if (data.gear) currentGear = data.gear;
+          if (typeof data.dist === "number") distanceCm = data.dist;
+          renderUI(currentGear, distanceCm);
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        serialConnected = false;
+        connStatus.textContent = "Disconnected - Demo Mode";
+        connectBtn.disabled = false;
+      };
+
+      ws.onerror = () => {
+        alert("Could not reach ws://localhost:8765. Make sure bridge.py is running.");
+      };
+    });
+
+    renderUI(currentGear, distanceCm);
+  </script>
+</body>
+</html>
